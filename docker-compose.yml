@@ -1,0 +1,52 @@
+# Full stack locally:  docker compose up --build
+#   api       http://localhost:8000/docs   (enqueues jobs, serves results + SSE)
+#   worker    executes jobs from the Postgres queue (metrics on :9100)
+#   postgres  ALL state: runs, events, job queue, market cache, rate limits
+#
+# Scale workers with:  docker compose up --build --scale worker=3
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: investment_commitee
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d investment_commitee"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    image: investment-committee:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/investment_commitee
+      RUN_WORKER_IN_API: "false"   # jobs run in the worker service
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    image: investment-committee:local
+    command: ["ic", "worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/investment_commitee
+      WORKER_METRICS_PORT: "9100"
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+    depends_on:
+      api: { condition: service_healthy }  # API applies migrations on startup
+
+volumes:
+  pgdata:
