@@ -1,7 +1,6 @@
 # Investment Committee — Multi-Agent Trading Backend
 
-Source code for a chapter of the book *Building AI Agents in Finance*, now packaged as a
-deployable backend service. Two [LangGraph](https://langchain-ai.github.io/langgraph/)
+Two [LangGraph](https://langchain-ai.github.io/langgraph/)
 architectures compose into one pipeline:
 
 1. **Hierarchical Investment Committee**: four specialist analysts (fundamentals,
